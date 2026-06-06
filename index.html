@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AzureMatrix — AZ-900 Study Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e0e0e;--surface:#161616;--card:#1c1c1c;--border:#2a2a2a;
+  --accent:#c8f060;--accent2:#f0b860;--accent3:#60c8f0;
+  --text:#f0ede8;--muted:#888;--bull:#c8f060;--bear:#ff6b6b;--radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;overflow-x:hidden;}
+#matrixCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:0.07;pointer-events:none;}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 80% 10%,rgba(200,240,96,.05) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 50% at 10% 90%,rgba(96,200,240,.04) 0%,transparent 60%);}
+#app{position:relative;z-index:1;min-height:100vh;}
+.top-nav{position:sticky;top:0;z-index:100;background:rgba(14,14,14,.94);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:16px;height:60px;}
+.logo{font-family:'DM Serif Display',serif;font-style:italic;font-size:22px;color:var(--text);white-space:nowrap;flex-shrink:0;}
+.logo span{color:var(--accent);font-style:normal;}
+.nav-tabs{display:flex;gap:4px;}
+.nav-tab{background:none;border:1px solid transparent;border-radius:8px;padding:7px 18px;
+  font-family:'DM Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.1em;
+  color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.nav-tab:hover{color:var(--text);border-color:var(--border);}
+.nav-tab.active{background:var(--accent);color:#0e0e0e;border-color:var(--accent);}
+.live-badge{margin-left:auto;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite;}
+.main{max-width:1100px;margin:0 auto;padding:32px 20px 80px;}
+.page-header{margin-bottom:32px;animation:fadeDown .6s ease both;}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:var(--accent);margin-bottom:8px;}
+.page-header h1{font-family:'DM Serif Display',serif;font-style:italic;
+  font-size:clamp(32px,7vw,48px);line-height:1.05;margin-bottom:6px;}
+.page-header h1 span{color:var(--accent);font-style:normal;}
+.page-header .subtitle{font-size:12px;color:var(--muted);line-height:1.6;}
+.module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.module-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;cursor:pointer;transition:all .25s;animation:fadeUp .5s ease both;position:relative;overflow:hidden;}
+.module-card::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 60%,rgba(200,240,96,.03));pointer-events:none;}
+.module-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 32px rgba(200,240,96,.08);}
+.module-path-label{font-size:10px;text-transform:uppercase;letter-spacing:.18em;margin-bottom:8px;}
+.module-card h3{font-family:'DM Serif Display',serif;font-style:italic;font-size:18px;margin-bottom:8px;line-height:1.2;}
+.module-card .module-desc{font-size:11px;color:var(--muted);line-height:1.6;}
+.module-arrow{position:absolute;right:18px;bottom:18px;font-size:18px;color:var(--accent);opacity:.5;transition:all .2s;}
+.module-card:hover .module-arrow{opacity:1;transform:translateX(4px);}
+.term-count{display:inline-block;margin-top:12px;font-size:10px;padding:3px 10px;border-radius:99px;
+  border:1px solid rgba(128,128,128,.3);color:var(--muted);}
+.back-btn{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--border);
+  border-radius:10px;padding:9px 16px;font-family:'DM Mono',monospace;font-size:12px;
+  color:var(--muted);cursor:pointer;margin-bottom:24px;transition:all .2s;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.module-header{margin-bottom:28px;}
+.module-header .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.2em;margin-bottom:8px;}
+.module-header h2{font-family:'DM Serif Display',serif;font-style:italic;
+  font-size:clamp(26px,5vw,38px);line-height:1.1;margin-bottom:8px;}
+.module-header .module-intro{font-size:12px;color:var(--muted);line-height:1.7;max-width:600px;}
+.module-nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:32px;gap:12px;}
+.mnav-btn{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:10px 18px;font-family:'DM Mono',monospace;font-size:11px;
+  text-transform:uppercase;letter-spacing:.08em;color:var(--muted);cursor:pointer;transition:all .2s;}
+.mnav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.mnav-btn:disabled{opacity:.3;cursor:not-allowed;}
+.module-progress-label{font-size:11px;color:var(--muted);text-align:center;}
+.terms-list{display:flex;flex-direction:column;gap:10px;}
+.term-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;transition:border-color .2s;}
+.term-card:hover{border-color:rgba(200,240,96,.2);}
+.term-name{font-size:14px;font-weight:500;margin-bottom:6px;}
+.term-def{font-size:12px;color:var(--text);line-height:1.7;}
+.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--accent);
+  margin:28px 0 14px;display:flex;align-items:center;gap:12px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+/* QUIZ */
+.quiz-start{text-align:center;padding:40px 20px;}
+.quiz-start h2{font-family:'DM Serif Display',serif;font-style:italic;font-size:32px;margin-bottom:12px;}
+.quiz-start p{font-size:12px;color:var(--muted);margin-bottom:32px;line-height:1.7;}
+.quiz-start-btn{display:inline-block;background:var(--accent);color:#0e0e0e;border:none;border-radius:12px;
+  padding:14px 40px;font-family:'DM Mono',monospace;font-size:14px;font-weight:500;
+  cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.1em;}
+.quiz-start-btn:hover{box-shadow:0 0 24px rgba(200,240,96,.35);transform:scale(1.02);}
+.quiz-container{max-width:720px;margin:0 auto;}
+.quiz-progress-bar{height:3px;background:var(--border);border-radius:99px;margin-bottom:28px;overflow:hidden;}
+.quiz-progress-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease;box-shadow:0 0 8px rgba(200,240,96,.4);}
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:20px;}
+.quiz-score-live{color:var(--accent);}
+.question-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;margin-bottom:16px;animation:fadeUp .4s ease;}
+.q-number{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted);margin-bottom:10px;}
+.q-text{font-size:14px;line-height:1.65;margin-bottom:24px;color:var(--text);}
+.q-tag{display:inline-block;margin-bottom:14px;font-size:9px;padding:3px 10px;border-radius:99px;
+  border:1px solid rgba(96,200,240,.3);color:var(--accent3);background:rgba(96,200,240,.06);
+  text-transform:uppercase;letter-spacing:.08em;}
+.options-list{display:flex;flex-direction:column;gap:10px;}
+.option-btn{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;
+  font-family:'DM Mono',monospace;font-size:12px;color:var(--text);cursor:pointer;text-align:left;
+  transition:all .2s;display:flex;align-items:flex-start;gap:12px;line-height:1.5;}
+.option-letter{flex-shrink:0;width:22px;height:22px;border-radius:6px;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px;}
+.option-btn:hover:not(.answered){border-color:var(--accent);background:rgba(200,240,96,.05);}
+.option-btn.correct{border-color:var(--bull)!important;background:rgba(200,240,96,.1)!important;color:var(--bull);}
+.option-btn.correct .option-letter{border-color:var(--bull);color:var(--bull);background:rgba(200,240,96,.12);}
+.option-btn.wrong{border-color:var(--bear)!important;background:rgba(255,107,107,.08)!important;color:var(--bear);}
+.option-btn.wrong .option-letter{border-color:var(--bear);color:var(--bear);background:rgba(255,107,107,.1);}
+.explanation-box{background:rgba(240,184,96,.06);border:1px solid rgba(240,184,96,.2);border-radius:10px;
+  padding:14px 16px;margin-top:14px;font-size:12px;color:var(--text);line-height:1.7;display:none;}
+.explanation-box.show{display:block;}
+.explanation-box strong{color:var(--accent2);}
+.quiz-actions{display:flex;justify-content:flex-end;margin-top:16px;}
+.next-btn{background:var(--accent);color:#0e0e0e;border:none;border-radius:10px;padding:12px 28px;
+  font-family:'DM Mono',monospace;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;
+  text-transform:uppercase;letter-spacing:.1em;display:none;}
+.next-btn.show{display:block;}
+.next-btn:hover{box-shadow:0 0 16px rgba(200,240,96,.3);}
+.quiz-results{text-align:center;padding:48px 28px;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius);animation:fadeUp .5s ease;display:none;max-width:480px;margin:0 auto;}
+.quiz-results.show{display:block;}
+.result-score{font-family:'DM Serif Display',serif;font-style:italic;font-size:72px;line-height:1;margin-bottom:4px;}
+.result-pct{font-size:18px;color:var(--muted);margin-bottom:20px;}
+.result-grade{display:inline-block;padding:6px 20px;border-radius:99px;font-size:12px;margin-bottom:24px;font-weight:500;}
+.result-grade.pass{background:rgba(200,240,96,.15);color:var(--bull);border:1px solid rgba(200,240,96,.3);}
+.result-grade.fail{background:rgba(255,107,107,.1);color:var(--bear);border:1px solid rgba(255,107,107,.25);}
+.result-breakdown{display:flex;justify-content:center;gap:32px;margin-bottom:28px;font-size:12px;}
+.rb-item .rb-val{font-size:24px;font-weight:500;display:block;}
+.rb-item .rb-label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em;}
+.rb-item.correct .rb-val{color:var(--bull);}
+.rb-item.wrong .rb-val{color:var(--bear);}
+.retake-btn{background:var(--accent);color:#0e0e0e;border:none;border-radius:12px;padding:14px 36px;
+  font-family:'DM Mono',monospace;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;
+  text-transform:uppercase;letter-spacing:.1em;}
+.retake-btn:hover{box-shadow:0 0 20px rgba(200,240,96,.3);}
+.footer{text-align:center;margin-top:60px;font-size:11px;color:#3a3a3a;letter-spacing:.1em;line-height:1.8;}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media(max-width:700px){
+  .nav-tabs{gap:2px;}
+  .nav-tab{padding:6px 12px;font-size:10px;}
+  .main{padding:20px 14px 80px;}
+  .module-grid{grid-template-columns:1fr;}
+  .result-breakdown{gap:18px;}
+}
+</style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div id="app">
+  <nav class="top-nav">
+    <div class="logo">Azure<span>Matrix</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('study',this)">📖 Study</button>
+      <button class="nav-tab" onclick="showSection('quiz',this)">🧠 Quiz</button>
+    </div>
+    <div class="live-badge"><span class="live-dot"></span>AZ-900</div>
+  </nav>
+  <div class="main">
+    <div id="section-study">
+      <div id="study-home">
+        <div class="page-header">
+          <div class="eyebrow">● Study Reference</div>
+          <h1>Azure<span>Matrix</span></h1>
+          <div class="subtitle">AZ-900 Microsoft Azure Fundamentals — Complete Study Hub<br>3 Learning Paths · 9 Modules · All Key Terms Covered</div>
+        </div>
+        <div class="module-grid" id="module-grid"></div>
+      </div>
+      <div id="module-detail" style="display:none;">
+        <button class="back-btn" onclick="showModuleList()">← All Modules</button>
+        <div id="module-detail-content"></div>
+        <div class="module-nav-row">
+          <button class="mnav-btn" id="prev-module-btn" onclick="navigateModule(-1)">← Prev</button>
+          <div class="module-progress-label" id="module-progress-label"></div>
+          <button class="mnav-btn" id="next-module-btn" onclick="navigateModule(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+    <div id="section-quiz" style="display:none;">
+      <div id="quiz-start-screen">
+        <div class="page-header">
+          <div class="eyebrow">● Knowledge Test</div>
+          <h1>Quiz<span>Mode</span></h1>
+          <div class="subtitle">40 randomized questions from the full AZ-900 curriculum — shuffled every session</div>
+        </div>
+        <div class="quiz-start">
+          <h2>Ready to test your knowledge?</h2>
+          <p>Each session randomly pulls 40 questions from the full bank.<br>Answers and explanations revealed after each question.<br>Pass mark: 70% (as per the real AZ-900 exam).</p>
+          <button class="quiz-start-btn" onclick="startQuiz()">▶ Start Quiz</button>
+        </div>
+      </div>
+      <div class="quiz-container" id="quiz-active-screen" style="display:none;">
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quiz-progress-fill" style="width:0%"></div></div>
+        <div class="quiz-meta">
+          <span id="quiz-meta-counter">Question 1 of 40</span>
+          <span class="quiz-score-live" id="quiz-score-live">Score: 0</span>
+        </div>
+        <div id="quiz-question-area"></div>
+        <div class="quiz-results" id="quiz-results">
+          <div class="result-score" id="result-score">0</div>
+          <div class="result-pct" id="result-pct">/ 40</div>
+          <div class="result-grade" id="result-grade"></div>
+          <div class="result-breakdown">
+            <div class="rb-item correct"><span class="rb-val" id="rb-correct">0</span><span class="rb-label">Correct</span></div>
+            <div class="rb-item wrong"><span class="rb-val" id="rb-wrong">0</span><span class="rb-label">Wrong</span></div>
+            <div class="rb-item"><span class="rb-val" id="rb-pct">0%</span><span class="rb-label">Score</span></div>
+          </div>
+          <button class="retake-btn" onclick="retakeQuiz()">↺ New Quiz</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">AzureMatrix · Based on Microsoft Official Curriculum AZ-900T00 · For study purposes only · Not affiliated with Microsoft</div>
+</div>
+<script>
+// ── MATRIX RAIN ──────────────────────────────────────
+(function(){
+  const c=document.getElementById('matrixCanvas'),ctx=c.getContext('2d');
+  let w,h,cols,drops;
+  const chars='アイウエオカキクケコABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789AZURE';
+  function init(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;
+    cols=Math.floor(w/16);drops=Array(cols).fill(0).map(()=>Math.random()*-50);}
+  function draw(){ctx.fillStyle='rgba(14,14,14,0.05)';ctx.fillRect(0,0,w,h);
+    ctx.font='13px monospace';
+    drops.forEach((y,i)=>{const ch=chars[Math.floor(Math.random()*chars.length)];
+      ctx.fillStyle=y<3?'#c8f060':'#00ff41';ctx.fillText(ch,i*16,y*16);
+      if(y*16>h&&Math.random()>.97)drops[i]=0;drops[i]+=.5;});}
+  init();setInterval(draw,50);window.addEventListener('resize',init);
+})();
+
+// ── DATA ─────────────────────────────────────────────
+const MODULES=[
+{id:'1-1',path:'Learning Path 1',title:'Cloud Computing',
+ desc:'Cloud fundamentals, shared responsibility model, deployment models, and pricing approaches.',accent:'#c8f060',
+ sections:[
+  {title:'What is Cloud Computing',terms:[
+   {n:'Cloud Computing',d:'Delivery of computing services — servers, storage, databases, networking, software, analytics — over the internet on demand, enabling faster innovation, flexible resources, and economies of scale.'},
+   {n:'IT Infrastructure (On-Premises)',d:'Physical servers, storage, and networking hardware owned and operated by an organization within its own data centers. Full responsibility for all hardware, software, and maintenance.'},
+   {n:'Cloud Provider',d:'A company (e.g., Microsoft Azure, AWS, Google Cloud) that owns and operates physical infrastructure and makes computing resources available on demand over the internet.'},
+  ]},
+  {title:'Shared Responsibility Model',terms:[
+   {n:'Shared Responsibility Model',d:'Framework dividing security and operational responsibilities between cloud provider and customer. The split depends on service type chosen: IaaS / PaaS / SaaS.'},
+   {n:'Always Customer Responsibility',d:'Data, information, and accounts; access management and identities; devices accessing the service; and on-premises infrastructure if applicable.'},
+   {n:'Always Provider Responsibility',d:'Physical data center facilities, physical network, physical host hardware — always managed by the cloud provider regardless of service type.'},
+   {n:'Variable Responsibility',d:'Operating system, network controls, application configuration, and identity infrastructure. The more managed the service (SaaS > PaaS > IaaS), the less the customer must handle.'},
+  ]},
+  {title:'Cloud Models',terms:[
+   {n:'Public Cloud',d:'Built, controlled, and maintained by a third-party cloud provider. Resources shared across multiple tenants but logically isolated. No CapEx; pay for what you use.'},
+   {n:'Private Cloud',d:'Dedicated exclusively to a single organization. Can be hosted on-premises or in a dedicated third-party data center. Full control but higher cost and operational overhead.'},
+   {n:'Hybrid Cloud',d:'Combination of public and private cloud, allowing data and applications to be shared and moved between them. Provides greater flexibility and optimized deployment options.'},
+   {n:'Multi-Cloud',d:'Using services from more than one public cloud provider simultaneously. Avoids vendor lock-in and leverages best-in-class services across providers.'},
+   {n:'Azure Arc',d:'Azure service enabling management of resources (servers, Kubernetes clusters) in other clouds or on-premises through the Azure control plane.'},
+   {n:'Azure VMware Solution',d:'Allows customers to run VMware workloads natively on Azure, facilitating migration from on-premises VMware environments with minimal changes.'},
+  ]},
+  {title:'Consumption-Based Model and Pricing',terms:[
+   {n:'CapEx (Capital Expenditure)',d:'One-time upfront investment in physical assets such as servers, networking hardware, and data center buildings. Depreciates over time. Traditional IT spending model.'},
+   {n:'OpEx (Operational Expenditure)',d:'Ongoing spending on services or products over time. Cloud computing falls under OpEx — pay for resources as you consume them, no large upfront commitment.'},
+   {n:'Consumption-Based Model',d:'Pay-as-you-go pricing where customers are charged only for computing resources actually used. No upfront costs, no wasted capacity, scale freely.'},
+   {n:'Pay-As-You-Go (PAYG)',d:'Billing where costs scale directly with actual usage (e.g., per-hour VM cost, per-GB storage). Typical for most Azure services.'},
+   {n:'Reserved Instances',d:'Pre-commitment (1 or 3 years) to a specific Azure resource in exchange for significant discount (up to ~72%) vs. pay-as-you-go pricing.'},
+   {n:'Spot Pricing',d:'Purchase of unused Azure compute capacity at a large discount. The VM can be evicted when Azure needs the capacity back. Suitable for fault-tolerant batch workloads.'},
+  ]},
+ ]
+},
+{id:'1-2',path:'Learning Path 1',title:'Benefits of Cloud Services',
+ desc:'Key advantages: availability, scalability, reliability, predictability, security, governance, and manageability.',accent:'#c8f060',
+ sections:[
+  {title:'High Availability and Scalability',terms:[
+   {n:'High Availability (HA)',d:'Ability of a system to remain operational even when individual components fail. Azure provides HA through redundant hardware, availability zones, and global distribution. Measured as uptime % SLA.'},
+   {n:'SLA (Service Level Agreement)',d:'Formal commitment from Azure on uptime and connectivity guarantees for a service. Example: Azure VMs have 99.9%–99.99% SLA depending on configuration.'},
+   {n:'Scalability',d:'Ability to adjust computing resources to meet demand. Two types: vertical scaling (more power to existing resource) and horizontal scaling (more instances).'},
+   {n:'Vertical Scaling (Scale Up/Down)',d:'Increasing or decreasing the power of an existing resource, e.g., adding more CPU cores or RAM to a virtual machine.'},
+   {n:'Horizontal Scaling (Scale Out/In)',d:'Adding or removing instances of a resource, e.g., deploying additional VMs behind a load balancer. Preferred for cloud-native workloads.'},
+   {n:'Elasticity',d:'Automatic or rapid scaling of resources in response to real-time demand changes. Prevents over-provisioning and underutilization.'},
+   {n:'Agility',d:'Ability to rapidly deploy and modify IT resources as business needs change, without the lead time required for on-premises hardware procurement.'},
+  ]},
+  {title:'Reliability and Predictability',terms:[
+   {n:'Reliability',d:'Ability of a system to recover from failures and continue to function. Supported by Azure\'s distributed, global infrastructure and redundant data replication.'},
+   {n:'Resiliency',d:'Design property of a system to withstand and recover from disruptions. Cloud architectures are inherently resilient due to decentralized geographic distribution.'},
+   {n:'Disaster Recovery (DR)',d:'Set of policies and procedures to restore systems and data after a catastrophic event. Azure supports DR via region pairs and services like Azure Site Recovery.'},
+   {n:'Performance Predictability',d:'Confidence that the system will deliver consistent performance. Supported by autoscaling, load balancing, and high availability architectures.'},
+   {n:'Cost Predictability',d:'Ability to forecast and control cloud spending. Azure tools (Pricing Calculator, Cost Management) enable real-time tracking and future cost estimation.'},
+  ]},
+  {title:'Security, Governance, and Manageability',terms:[
+   {n:'Security (Cloud Benefit)',d:'Cloud providers offer robust physical security and comply with global standards. Azure provides DDoS protection, firewalls, encryption, and threat detection. Customers retain application-level security control.'},
+   {n:'Governance',d:'Process of establishing and enforcing policies, controls, and compliance standards across cloud resources. Azure Policy, Blueprints, and RBAC support governance.'},
+   {n:'Compliance',d:'Adherence to legal, regulatory, and industry standards (e.g., GDPR, ISO 27001, SOC 2). Azure maintains a large portfolio of compliance certifications.'},
+   {n:'DDoS Protection',d:'Azure service automatically detecting and mitigating volumetric, protocol, and application-layer DDoS attacks against Azure resources.'},
+   {n:'Manageability of the Cloud',d:'Ability to automatically scale resources, deploy via pre-configured templates, monitor health, receive real-time alerts, and replace failing components — without manual intervention.'},
+   {n:'Manageability in the Cloud',d:'Range of tools to interact with Azure: Portal (GUI), CLI (Command Line), Azure PowerShell, REST APIs, and Azure Cloud Shell.'},
+  ]},
+ ]
+},
+{id:'1-3',path:'Learning Path 1',title:'Cloud Service Types',
+ desc:'The three main cloud service types — IaaS, PaaS, SaaS — and their shared responsibility and real use cases.',accent:'#c8f060',
+ sections:[
+  {title:'IaaS — Infrastructure as a Service',terms:[
+   {n:'IaaS (Infrastructure as a Service)',d:'Provides virtualized computing infrastructure (VMs, storage, networking) over the internet. Customer manages OS, middleware, and applications. Provider manages physical hardware and virtualization.'},
+   {n:'IaaS Use Cases',d:'Lift-and-shift migrations; test/dev environments; storage and backup; high-performance computing; disaster recovery scenarios.'},
+   {n:'Lift-and-Shift Migration',d:'Strategy of moving an application from on-premises to cloud VMs with minimal redesign — replicating the on-premises environment on cloud infrastructure.'},
+  ]},
+  {title:'PaaS — Platform as a Service',terms:[
+   {n:'PaaS (Platform as a Service)',d:'Provides a managed platform (OS, middleware, databases, runtime) on which customers deploy their own applications. Provider manages infrastructure; customer manages only application and data.'},
+   {n:'PaaS Use Cases',d:'Application development frameworks; analytics and BI tools; API development; database-backed web applications without managing the underlying server.'},
+   {n:'Development Framework (PaaS)',d:'Pre-built scaffolding (e.g., Azure App Service) that developers build upon without configuring the underlying infrastructure or runtime environment.'},
+  ]},
+  {title:'SaaS — Software as a Service',terms:[
+   {n:'SaaS (Software as a Service)',d:'Provider delivers a fully managed application over the internet. Customer only manages data input, user access, and configuration. Examples: Microsoft 365, Dynamics 365, Salesforce.'},
+   {n:'SaaS Use Cases',d:'Email and collaboration (Microsoft 365); CRM systems; financial software; HR platforms. No infrastructure or application maintenance required from the customer.'},
+   {n:'CRM (Customer Relationship Management)',d:'Software for managing customer interactions and sales pipelines. Common SaaS CRM examples: Salesforce, Microsoft Dynamics 365.'},
+   {n:'Serverless Computing',d:'Subset of PaaS where the provider fully manages compute infrastructure; code executes in response to events. No servers to provision or manage. Example: Azure Functions.'},
+  ]},
+ ]
+},
+{id:'2-1',path:'Learning Path 2',title:'Core Azure Architecture',
+ desc:'Physical and logical structure of Azure: data centers, regions, availability zones, resource hierarchy, and Azure Resource Manager.',accent:'#f0b860',
+ sections:[
+  {title:'Physical Infrastructure',terms:[
+   {n:'Azure Data Center',d:'Physical facility housing server racks, networking, power, and cooling. Individual data centers are not directly exposed to customers — accessed through regions and availability zones.'},
+   {n:'Azure Region',d:'Geographic area containing one or more data centers connected via low-latency networks. Azure has 60+ regions across 140+ countries. Examples: West Europe, East US, Southeast Asia.'},
+   {n:'Region Pair',d:'Predefined pairing of two Azure regions within the same geography (e.g., North Europe ↔ West Europe). Ensures geo-redundancy. At least 300 miles apart where possible.'},
+   {n:'Sovereign Region',d:'Isolated Azure regions operated to meet strict compliance/legal requirements of specific countries or agencies (e.g., Azure Government for US federal agencies, Azure China by 21Vianet).'},
+   {n:'Azure Geography',d:'Discrete market (typically a country or group of countries) containing at least one Azure region. Preserves data residency and compliance boundaries.'},
+   {n:'Availability Zone (AZ)',d:'Physically separate data center within an Azure region, with independent power, cooling, and networking. A region needs at least 3 AZs to support zone-redundant services.'},
+   {n:'Zonal Service',d:'Azure service where you explicitly choose the AZ to deploy to (e.g., a VM pinned to Zone 1). Provides predictable placement.'},
+   {n:'Zone-Redundant Service',d:'Azure service automatically replicated across multiple AZs (e.g., Azure Storage with ZRS). No manual zone selection needed.'},
+  ]},
+  {title:'Management Infrastructure',terms:[
+   {n:'Azure Resource',d:'Any manageable item in Azure: virtual machines, storage accounts, databases, virtual networks, web apps, etc.'},
+   {n:'Resource Group',d:'Logical container holding related Azure resources. Resources can be deployed, updated, monitored, and deleted as a unit. A resource can only belong to one resource group at a time.'},
+   {n:'Azure Subscription',d:'Billing and access management boundary in Azure. Each subscription has its own quota limits and billing account. Organizations can have multiple subscriptions (dev, test, production).'},
+   {n:'Management Group',d:'Container for organizing multiple subscriptions. Enables centralized governance across subscriptions. Supports up to 6 levels of hierarchy below the root management group.'},
+   {n:'Hierarchy Summary',d:'Management Groups → Subscriptions → Resource Groups → Resources. Each level inherits governance settings (policies, RBAC) from the one above.'},
+  ]},
+  {title:'Azure Resource Manager (ARM)',terms:[
+   {n:'ARM (Azure Resource Manager)',d:'Deployment and management service for Azure. Acts as the control plane for creating, updating, and deleting resources. All interactions with Azure go through ARM — Portal, CLI, PowerShell, REST API.'},
+   {n:'ARM Template',d:'JSON-based declarative file defining the desired state of Azure resources. Enables IaC deployments: repeatable, version-controlled, idempotent.'},
+   {n:'Bicep',d:'Microsoft-developed domain-specific language (DSL) simplifying ARM Template authoring. Bicep files compile to ARM JSON templates. More human-readable than raw JSON.'},
+   {n:'Idempotent Deployment',d:'Property of ARM and Bicep: rerunning the same deployment produces the same result without creating duplicates or errors.'},
+   {n:'Declarative Configuration',d:'Approach where you describe what you want (desired state), not how to achieve it. ARM Templates and Bicep use declarative syntax; ARM handles sequencing.'},
+  ]},
+ ]
+},
+{id:'2-2',path:'Learning Path 2',title:'Azure Compute Services',
+ desc:'Core compute options: Virtual Machines, scale sets, Azure Virtual Desktop, containers, and serverless functions.',accent:'#f0b860',
+ sections:[
+  {title:'Azure Virtual Machines',terms:[
+   {n:'Azure VM (Virtual Machine)',d:'IaaS offering providing a virtualized server in Azure. Customer selects OS image, VM size (CPU/RAM), storage, networking. Full control over OS configuration, software installation, and updates.'},
+   {n:'VM Size',d:'Pre-defined combinations of vCPUs, RAM, storage, and network bandwidth. Organized into families: General Purpose, Compute Optimized, Memory Optimized, Storage Optimized, GPU, HPC.'},
+   {n:'VM Scale Set (VMSS)',d:'Service for deploying and managing a group of identical, load-balanced VMs. Supports automatic scaling based on demand. Enables high availability and large-scale compute.'},
+   {n:'Availability Set',d:'Logical grouping of VMs within a single data center, spread across fault domains (separate power/network) and update domains (separate maintenance windows).'},
+   {n:'Fault Domain',d:'Group of hardware sharing a common power source and network switch. Spreading VMs across fault domains prevents a single hardware failure from taking down all VMs.'},
+   {n:'Update Domain',d:'Group of VMs that can be restarted simultaneously during planned Azure maintenance. Spreading across update domains ensures not all VMs are rebooted at once.'},
+   {n:'Azure Virtual Desktop (AVD)',d:'Desktop and application virtualization service hosted on Azure. Delivers Windows 10/11 multi-session desktops remotely. Supports BYO licenses and integrates with Microsoft 365.'},
+  ]},
+  {title:'Azure Containers',terms:[
+   {n:'Container',d:'Lightweight, isolated packaging of an application and its dependencies. Unlike VMs, containers share the host OS kernel, making them faster to start and more resource-efficient.'},
+   {n:'Docker',d:'Industry-standard platform for building, shipping, and running containers. Containers created with Docker can run on any platform with Docker installed, including Azure.'},
+   {n:'ACI (Azure Container Instances)',d:'PaaS service for running containers in Azure without managing VMs or orchestration. Fastest and simplest way to run a container in Azure. Billed per second.'},
+   {n:'AKS (Azure Kubernetes Service)',d:'Managed Kubernetes orchestration platform. Azure manages the Kubernetes control plane; customer manages worker nodes and workloads.'},
+   {n:'Kubernetes',d:'Open-source container orchestration system automating deployment, scaling, and management of containerized applications across clusters of nodes.'},
+   {n:'Azure Container Apps',d:'Fully managed serverless container service built on Kubernetes. Abstracts away infrastructure; suitable for microservices and event-driven applications.'},
+  ]},
+  {title:'Azure Functions and App Hosting',terms:[
+   {n:'Azure Functions',d:'Serverless compute service. Code runs in response to triggers (HTTP requests, timer, queue events) without managing servers. Billed per execution and execution time.'},
+   {n:'Azure App Service',d:'PaaS platform for hosting web applications, REST APIs, and mobile backends. Supports Node.js, Python, .NET, Java, PHP. Automatic OS patching, scaling, and CI/CD.'},
+   {n:'App Service Plan',d:'Defines the region, number of instances, and VM size (pricing tier) for an App Service. Multiple apps can share one plan.'},
+   {n:'Trigger (Azure Functions)',d:'Event that initiates execution of a function. Examples: HTTP request, Azure Queue Storage message, Blob Storage upload, timer schedule.'},
+  ]},
+ ]
+},
+{id:'2-3',path:'Learning Path 2',title:'Azure Networking Services',
+ desc:'Virtual networks, subnets, peering, VPN Gateway, ExpressRoute, DNS, and load balancing options.',accent:'#f0b860',
+ sections:[
+  {title:'Azure Virtual Network (VNet)',terms:[
+   {n:'VNet (Azure Virtual Network)',d:'Fundamental networking primitive in Azure. Provides isolated, private network environment for Azure resources. Equivalent to a traditional on-premises network, but cloud-hosted.'},
+   {n:'Subnet',d:'Subdivision of a VNet IP address space. Used to segment resources and apply different security and routing policies to each segment.'},
+   {n:'VNet Peering',d:'Connection between two VNets allowing resources to communicate as if on the same network. Can be same-region (local peering) or cross-region (global peering). Traffic stays on the Microsoft backbone.'},
+   {n:'NSG (Network Security Group)',d:'Azure firewall-like resource containing inbound/outbound security rules filtering traffic to resources in a subnet or individual network interface.'},
+   {n:'Private Endpoint',d:'Network interface connecting a VNet directly to an Azure PaaS service via a private IP address, keeping traffic off the public internet.'},
+   {n:'Service Endpoint',d:'Extends VNet identity to Azure services over the Microsoft backbone, securing PaaS resource access to a specific VNet. Less granular than Private Endpoints.'},
+  ]},
+  {title:'VPN and Connectivity',terms:[
+   {n:'VPN (Virtual Private Network)',d:'Encrypted connection over a public network (internet). Used to connect on-premises networks or devices to Azure securely.'},
+   {n:'VPN Gateway',d:'Azure service for encrypted traffic between an Azure VNet and an on-premises network over the public internet. Supports S2S, P2S, and VNet-to-VNet connections.'},
+   {n:'S2S VPN (Site-to-Site)',d:'Persistent VPN connection between an on-premises VPN device and Azure VPN Gateway. Connects entire on-premises network to Azure.'},
+   {n:'P2S VPN (Point-to-Site)',d:'VPN connection from an individual device (laptop, PC) to an Azure VNet. Used for remote worker scenarios without a dedicated on-premises VPN device.'},
+   {n:'ExpressRoute',d:'Private, dedicated network connection from on-premises to Azure via a connectivity partner. Does NOT use the public internet. Higher reliability, lower latency, up to 100 Gbps.'},
+   {n:'ExpressRoute Global Reach',d:'Feature allowing on-premises networks connected via ExpressRoute to communicate with each other using the Microsoft backbone as transit.'},
+  ]},
+  {title:'DNS and Traffic Management',terms:[
+   {n:'Azure DNS',d:'Hosting service for DNS domains using Azure infrastructure. Ultra-high availability and performance. Cannot register domain names — use an external registrar.'},
+   {n:'Azure Load Balancer',d:'Layer-4 (TCP/UDP) load balancer distributing incoming traffic across multiple backend VM instances. Provides high availability and network redundancy.'},
+   {n:'Azure Application Gateway',d:'Layer-7 (HTTP/HTTPS) load balancer with SSL/TLS termination, URL-based routing, Web Application Firewall (WAF), and session affinity.'},
+   {n:'WAF (Web Application Firewall)',d:'Centralized protection for web applications from common exploits (SQL injection, cross-site scripting). Available in Azure Application Gateway and Azure Front Door.'},
+   {n:'Azure Front Door',d:'Global CDN and load balancer for web traffic. Routes users to the nearest healthy backend. Includes WAF and SSL offloading.'},
+   {n:'CDN (Content Delivery Network)',d:'Distributed network of servers caching static content closer to end users, reducing latency and improving load times.'},
+  ]},
+ ]
+},
+{id:'2-4',path:'Learning Path 2',title:'Azure Storage Services',
+ desc:'Storage account types, redundancy options (LRS/ZRS/GRS/GZRS), storage services, and data migration tools.',accent:'#f0b860',
+ sections:[
+  {title:'Storage Accounts and Redundancy',terms:[
+   {n:'Storage Account',d:'Fundamental Azure storage resource providing a unique namespace. All storage services (blobs, files, queues, tables) exist within a storage account.'},
+   {n:'LRS (Locally Redundant Storage)',d:'3 synchronous copies within a single data center. Lowest cost. Protects against hardware failure but NOT against data center failure.'},
+   {n:'ZRS (Zone-Redundant Storage)',d:'3 synchronous copies across 3 availability zones in one region. Protects against single data center failure within a region.'},
+   {n:'GRS (Geo-Redundant Storage)',d:'LRS in primary region + async replication to secondary region (also LRS). Total 6 copies. Secondary not readable by default unless failover occurs.'},
+   {n:'GZRS (Geo-Zone-Redundant Storage)',d:'ZRS in primary region + async replication to secondary region (LRS). Highest redundancy option available in Azure Storage.'},
+   {n:'RA-GRS (Read-Access GRS)',d:'GRS with the addition that the secondary region is readable at all times, not just after failover.'},
+   {n:'RA-GZRS (Read-Access GZRS)',d:'GZRS with read access to the secondary region at all times.'},
+  ]},
+  {title:'Azure Storage Services',terms:[
+   {n:'Azure Blob Storage',d:'Object storage for unstructured data (text, binary, images, videos, backups). Highly scalable. Accessible via HTTP/HTTPS.'},
+   {n:'Blob Access Tiers',d:'Hot (frequently accessed, higher cost), Cool (infrequent, ≥30 days), Cold (rarely accessed, ≥90 days), Archive (lowest cost, ≥180 days, hours to retrieve).'},
+   {n:'Azure File Storage (Azure Files)',d:'Fully managed cloud file share accessible via SMB and NFS protocols. Mountable on Windows, Linux, macOS. Ideal for lift-and-shift of on-premises file servers.'},
+   {n:'Azure Queue Storage',d:'Message queuing service storing large numbers of messages (up to 64KB each). Used to decouple application components and enable asynchronous processing.'},
+   {n:'Azure Table Storage',d:'NoSQL key-attribute data store for large amounts of structured, non-relational data. Schemaless; flexible data model.'},
+   {n:'Azure Disk Storage',d:'Block-level storage volumes for Azure VMs. Types: Standard HDD, Standard SSD, Premium SSD, Ultra Disk.'},
+  ]},
+  {title:'Data Migration and Movement',terms:[
+   {n:'Azure Migrate',d:'Hub service for discovering, assessing, and migrating on-premises servers, databases, and web apps to Azure. Provides sizing recommendations and cost estimates.'},
+   {n:'Azure Data Box',d:'Physical device shipped by Microsoft for large-scale offline data transfer (up to 80TB per box) when network transfer is impractical.'},
+   {n:'AzCopy',d:'Command-line utility for copying blobs and files to/from Azure Storage. Supports synchronization and batch operations.'},
+   {n:'Azure Storage Explorer',d:'Standalone GUI application for managing Azure Storage resources (upload, download, manage blobs, queues, files, tables). Available on Windows, macOS, Linux.'},
+   {n:'Azure File Sync',d:'Centralizes file shares in Azure Files while caching frequently used files on on-premises Windows Server. Enables hybrid file serving with cloud backup.'},
+  ]},
+ ]
+},
+{id:'2-5',path:'Learning Path 2',title:'Azure Identity, Access, and Security',
+ desc:'Authentication and authorization: Microsoft Entra ID, SSO, MFA, RBAC, Zero Trust, and security tools.',accent:'#f0b860',
+ sections:[
+  {title:'Microsoft Entra ID (formerly Azure AD)',terms:[
+   {n:'Microsoft Entra ID (formerly Azure AD)',d:'Microsoft\'s cloud-based identity and access management (IAM) service. Authenticates users and authorizes access to Azure, Microsoft 365, and thousands of SaaS apps.'},
+   {n:'Tenant',d:'Dedicated and trusted instance of Microsoft Entra ID automatically created when an organization signs up for Azure or Microsoft 365. Represents the organization.'},
+   {n:'Microsoft Entra Domain Services',d:'Managed domain services (LDAP, Kerberos, NTLM, Group Policy) in Azure without deploying or managing domain controllers. Enables domain-joining of Azure VMs.'},
+   {n:'On-Premises AD (Active Directory)',d:'Traditional Microsoft directory service for identities within a corporate network. Requires Azure AD Connect to sync with the cloud (Microsoft Entra ID).'},
+  ]},
+  {title:'Authentication and Authorization',terms:[
+   {n:'Authentication (AuthN)',d:'Process of verifying the identity of a user or service. Confirms who you are (e.g., entering a username and password).'},
+   {n:'Authorization (AuthZ)',d:'Process of determining what an authenticated user or service is allowed to do. Confirms what you can do (e.g., read a storage blob vs. delete it).'},
+   {n:'SSO (Single Sign-On)',d:'Authentication method allowing users to log in once and access multiple applications without re-entering credentials.'},
+   {n:'MFA (Multi-Factor Authentication)',d:'Authentication requiring two or more verification factors: something you know (password), something you have (phone/token), something you are (biometrics).'},
+   {n:'Passwordless Authentication',d:'Authentication without a password: Windows Hello for Business (biometrics/PIN), Microsoft Authenticator app, FIDO2 security keys.'},
+   {n:'FIDO2 (Fast Identity Online 2)',d:'Open standard for hardware security keys providing strong, phishing-resistant authentication. Supported by Microsoft Entra ID.'},
+   {n:'Conditional Access',d:'Azure Entra ID feature applying access policies based on conditions (user, location, device, app, risk). Example: require MFA when logging in from outside the corporate network.'},
+  ]},
+  {title:'RBAC and Zero Trust',terms:[
+   {n:'RBAC (Role-Based Access Control)',d:'Authorization system built on ARM. Grants access to Azure resources based on assigned roles. Follows the principle of least privilege.'},
+   {n:'Role Assignment',d:'Binding of a security principal (user, group, service principal, managed identity) to a role at a specific scope (subscription, resource group, or resource).'},
+   {n:'Scope (RBAC)',d:'Level at which a role is applied: Management Group → Subscription → Resource Group → Resource. Permissions inherit downward through the hierarchy.'},
+   {n:'Principle of Least Privilege',d:'Security best practice: grant only the minimum permissions necessary for a user or service to perform its required tasks.'},
+   {n:'Zero Trust',d:'Security model assuming breach: trust no user or device by default, even inside the corporate network. Verify explicitly, use least privilege, assume breach.'},
+   {n:'Defense in Depth',d:'Layered security strategy using multiple defenses: Physical → Identity → Perimeter → Network → Compute → Application → Data.'},
+   {n:'Microsoft Defender for Cloud',d:'Unified CSPM and CWPP solution. Provides security recommendations, threat detection, and compliance scoring across Azure, hybrid, and multi-cloud.'},
+   {n:'Microsoft Sentinel',d:'Cloud-native SIEM (Security Information and Event Management) and SOAR solution. Collects and analyzes security data at scale to detect and respond to threats.'},
+   {n:'SIEM',d:'System aggregating security logs and events, analyzing for threats, and generating alerts. Microsoft Sentinel is Azure\'s native SIEM solution.'},
+  ]},
+ ]
+},
+{id:'3-1',path:'Learning Path 3',title:'Cost Management in Azure',
+ desc:'How Azure charges for services, tools for estimating and tracking costs, and best practices for cost optimization.',accent:'#60c8f0',
+ sections:[
+  {title:'Factors Affecting Azure Costs',terms:[
+   {n:'Resource Type',d:'The specific Azure service used. VMs, storage, and databases have different pricing structures (per hour, per GB, per operation).'},
+   {n:'Consumption',d:'Amount of a resource used. More compute hours, more storage, more data transfers = higher cost.'},
+   {n:'Geography / Region',d:'Prices vary by Azure region due to local costs (electricity, real estate, taxes). Example: East US is typically cheaper than West Europe.'},
+   {n:'Network Traffic (Bandwidth)',d:'Inbound data to Azure is generally free. Outbound data (egress) is charged based on billing zones. Transfer between Azure services in the same region is typically free.'},
+   {n:'Subscription Type',d:'Free, Pay-As-You-Go, Enterprise Agreement (EA), and CSP subscriptions have different pricing tiers and commitments.'},
+   {n:'Azure Marketplace',d:'Platform for purchasing third-party solutions on Azure. Marketplace products have their own pricing on top of Azure infrastructure costs.'},
+  ]},
+  {title:'Pricing and Cost Estimation Tools',terms:[
+   {n:'Azure Pricing Calculator',d:'Web-based tool for estimating the monthly cost of Azure services BEFORE deployment. Allows configuration of service options and outputs a cost estimate.'},
+   {n:'TCO Calculator (Total Cost of Ownership)',d:'Tool for estimating cost savings of migrating on-premises workloads to Azure vs. continuing on-premises. Accounts for hardware, power, cooling, and labor costs.'},
+   {n:'TCO (Total Cost of Ownership)',d:'Full cost of owning and operating an IT solution, including hardware, software, maintenance, staffing, and facilities. Cloud often reduces TCO vs. on-premises.'},
+  ]},
+  {title:'Cost Management Tools and Tags',terms:[
+   {n:'Microsoft Cost Management',d:'Azure built-in service for monitoring, allocating, and optimizing cloud spending. Provides dashboards, budget alerts, and optimization recommendations.'},
+   {n:'Cost Alert',d:'Automated notification triggered when Azure spending reaches a defined threshold. Types: Budget alerts, Credit alerts (EA customers), Department spending quota alerts.'},
+   {n:'Budget (Azure Cost Management)',d:'Defined spending limit for a subscription, resource group, or resource. Triggers alerts when actual or forecasted spend reaches configured thresholds.'},
+   {n:'Cost Analysis',d:'Tool in Microsoft Cost Management for visualizing Azure spending by service, resource group, region, or tag over time.'},
+   {n:'Azure Advisor (Cost)',d:'Advisor recommendations targeting cost optimization: right-sizing underutilized VMs, deleting idle resources, purchasing reserved instances.'},
+   {n:'Resource Tag',d:'Metadata name-value pair applied to Azure resources for organization, cost allocation, and governance. Example: Environment=Production, CostCenter=Marketing.'},
+   {n:'Tag Inheritance',d:'Tags do NOT automatically inherit from parent scopes (subscription/resource group to resource). Must be applied explicitly or enforced via Azure Policy.'},
+  ]},
+ ]
+},
+{id:'3-2',path:'Learning Path 3',title:'Governance and Compliance',
+ desc:'Azure Policy, Resource Locks, Microsoft Purview, and compliance tools for enforcing organizational standards.',accent:'#60c8f0',
+ sections:[
+  {title:'Azure Policy',terms:[
+   {n:'Azure Policy',d:'Service for creating, assigning, and managing policies that enforce rules and compliance on Azure resources. Evaluates resources and generates compliance reports. Can prevent non-compliant creation.'},
+   {n:'Policy Definition',d:'Rule describing what to evaluate and what action to take (audit, deny, deploy if not exists). Written in JSON.'},
+   {n:'Policy Initiative (Policy Set)',d:'Collection of policy definitions grouped to achieve a broader compliance goal. Example: "Enable Azure Monitor for VMs" bundles multiple related policies.'},
+   {n:'Policy Assignment',d:'Application of a policy definition or initiative to a specific scope (management group, subscription, resource group, or resource).'},
+   {n:'Policy Effect',d:'Action taken when a resource violates a policy: Deny (blocks creation), Audit (logs violation), AuditIfNotExists, DeployIfNotExists (auto-remediation), Append (adds configuration).'},
+  ]},
+  {title:'Resource Locks',terms:[
+   {n:'Resource Lock',d:'Azure mechanism preventing accidental deletion or modification of resources. Applied at subscription, resource group, or resource level. Overrides RBAC permissions.'},
+   {n:'CanNotDelete Lock',d:'Users with appropriate access can still read and modify a resource but cannot delete it.'},
+   {n:'ReadOnly Lock',d:'Users can only read a resource; modifications and deletions are blocked. Equivalent to giving everyone a Reader RBAC role on that resource.'},
+  ]},
+  {title:'Microsoft Purview and Compliance',terms:[
+   {n:'Microsoft Purview (Governance)',d:'Unified data governance platform for discovering, classifying, and managing data assets across Azure, on-premises, and multicloud environments.'},
+   {n:'Data Catalog (Purview)',d:'Centralized inventory of data assets across the organization. Enables search and discovery of data sources with metadata and classification labels.'},
+   {n:'Data Lineage (Purview)',d:'Visual representation of how data flows and transforms from source to destination, enabling impact analysis and compliance auditing.'},
+   {n:'Microsoft Service Trust Portal',d:'Public website providing access to Microsoft\'s compliance documentation, audit reports, and data protection resources.'},
+   {n:'Compliance Manager',d:'Tool in Microsoft Purview Compliance portal for assessing compliance posture against regulations (GDPR, ISO 27001, HIPAA) and tracking remediation actions.'},
+   {n:'GDPR',d:'EU regulation governing the collection, processing, and storage of personal data of EU citizens. Azure provides tools and documentation to support GDPR compliance.'},
+   {n:'ISO 27001',d:'International standard for information security management systems (ISMS). Azure is certified against ISO 27001.'},
+   {n:'SOC (System and Organization Controls)',d:'Auditor-generated reports on a service provider\'s internal controls. Azure maintains SOC 1, SOC 2, and SOC 3 reports.'},
+  ]},
+ ]
+},
+{id:'3-3',path:'Learning Path 3',title:'Managing and Deploying Azure Resources',
+ desc:'Portal, CLI, PowerShell, Cloud Shell, Arc, and infrastructure-as-code approaches for managing Azure.',accent:'#60c8f0',
+ sections:[
+  {title:'Azure Management Interfaces',terms:[
+   {n:'Azure Portal',d:'Web-based GUI for managing all Azure resources. Provides dashboards, resource wizards, billing views, and integrated documentation at portal.azure.com.'},
+   {n:'Azure Cloud Shell',d:'Browser-based shell in the Azure Portal (also at shell.azure.com). Supports both Bash (Azure CLI) and PowerShell. Files persist across sessions in an Azure Files share.'},
+   {n:'Azure CLI',d:'Cross-platform tool (Windows, macOS, Linux) for managing Azure via command-line commands. Supports scripting and automation in bash/shell environments.'},
+   {n:'Azure PowerShell',d:'PowerShell module providing Azure management cmdlets. Preferred in Windows enterprise environments. Supports complex scripting and automation.'},
+   {n:'Azure Mobile App',d:'iOS and Android app providing access to Azure Portal functionality for monitoring, managing alerts, and running Cloud Shell on mobile devices.'},
+  ]},
+  {title:'Infrastructure as Code (IaC)',terms:[
+   {n:'IaC (Infrastructure as Code)',d:'Practice of managing and provisioning infrastructure through code files rather than manual processes. Ensures repeatability, version control, and consistency.'},
+   {n:'ARM Template',d:'JSON-based IaC file defining the desired state of Azure resources. Declarative, idempotent, and supports dependencies between resources.'},
+   {n:'Bicep',d:'Microsoft\'s DSL for IaC on Azure. Simpler, more readable than ARM JSON. Compiles to ARM Templates. First-class Azure support.'},
+   {n:'Terraform',d:'Third-party open-source IaC tool by HashiCorp. Supports multiple cloud providers including Azure. Uses HCL (HashiCorp Configuration Language).'},
+  ]},
+  {title:'Azure Arc',terms:[
+   {n:'Azure Arc',d:'Service extending Azure management to resources outside Azure: on-premises servers, Kubernetes clusters, and databases in other clouds. Single control plane for hybrid/multi-cloud.'},
+   {n:'Arc-Enabled Servers',d:'On-premises or other-cloud servers registered with Azure Arc, making them visible and manageable in the Azure Portal with Azure Policy, RBAC, and monitoring.'},
+   {n:'Arc-Enabled Kubernetes',d:'Kubernetes clusters registered with Azure Arc, enabling GitOps-based deployment and Azure Policy enforcement on non-Azure clusters.'},
+  ]},
+ ]
+},
+{id:'3-4',path:'Learning Path 3',title:'Monitoring Tools in Azure',
+ desc:'Azure Monitor, Azure Advisor, and Azure Service Health — the core monitoring and observability services.',accent:'#60c8f0',
+ sections:[
+  {title:'Azure Advisor',terms:[
+   {n:'Azure Advisor',d:'Personalized cloud consultant analyzing Azure resource usage and providing recommendations in 5 categories: Cost, Security, Reliability, Operational Excellence, and Performance.'},
+   {n:'Advisor — Cost',d:'Examples: resize or shut down underutilized VMs, purchase reserved instances, delete unused resources and idle IP addresses.'},
+   {n:'Advisor — Security',d:'Integrates with Microsoft Defender for Cloud to flag security vulnerabilities and misconfigurations across Azure resources.'},
+   {n:'Advisor — Reliability',d:'Suggests configurations improving resilience: enable backups, use availability zones, configure geo-replication for databases.'},
+   {n:'Advisor — Operational Excellence',d:'Recommendations for improving deployment practices, service health subscriptions, and resource organization.'},
+   {n:'Advisor — Performance',d:'Suggestions for improving throughput and responsiveness: right-size VMs, use Premium SSD, optimize database queries.'},
+  ]},
+  {title:'Azure Service Health',terms:[
+   {n:'Azure Service Health',d:'Personalized dashboard showing the health of Azure services and regions relevant to the customer\'s deployed resources. Consists of three components: Azure Status, Service Health, Resource Health.'},
+   {n:'Azure Status',d:'Global Azure service status page (status.azure.com). Shows real-time and historical information on all Azure services worldwide.'},
+   {n:'Service Health (component)',d:'Tailored view of current Azure service issues, planned maintenance, and health advisories affecting the customer\'s subscriptions and regions.'},
+   {n:'Resource Health (component)',d:'Individual resource-level health status. Shows whether a specific VM, database, or web app is currently healthy, degraded, or unavailable.'},
+   {n:'Health Alert (Service Health)',d:'Configurable notification (email, SMS, webhook) triggered when an Azure service issue, planned maintenance, or health advisory affects selected services and regions.'},
+  ]},
+  {title:'Azure Monitor',terms:[
+   {n:'Azure Monitor',d:'Comprehensive monitoring platform for collecting, analyzing, and acting on telemetry from Azure resources, applications, and infrastructure. Central hub for all monitoring data.'},
+   {n:'Metrics (Azure Monitor)',d:'Numerical time-series values measuring resource performance (e.g., CPU percentage, memory usage, request count). Stored in a time-series database.'},
+   {n:'Logs (Azure Monitor)',d:'Text-based records of events and operational data. Stored in Log Analytics Workspace and queried using KQL (Kusto Query Language).'},
+   {n:'Log Analytics Workspace',d:'Azure repository for storing and analyzing log data from Azure Monitor. Uses KQL for querying. Central hub for log-based monitoring.'},
+   {n:'KQL (Kusto Query Language)',d:'Query language used to analyze log and telemetry data in Azure Monitor Log Analytics, Azure Data Explorer, and Microsoft Sentinel.'},
+   {n:'Azure Monitor Alerts',d:'Automatic notifications triggered when monitored metrics or log conditions exceed defined thresholds. Can trigger actions via Action Groups.'},
+   {n:'Action Group',d:'Collection of notification and remediation actions triggered by a Monitor alert: email/SMS, Azure Function calls, Logic App triggers, ITSM tool integrations.'},
+   {n:'Application Insights',d:'Feature of Azure Monitor for monitoring live web applications. Tracks request rates, failure rates, response times, dependency tracking, and user sessions.'},
+   {n:'Diagnostic Settings',d:'Configuration on an Azure resource enabling collection and routing of platform logs and metrics to Log Analytics Workspace, Event Hubs, or Storage Account.'},
+  ]},
+ ]
+},
+];
+
+const ALL_QUESTIONS=[
+ {q:'What is the Shared Responsibility Model?',tag:'Cloud Concepts',opts:['Microsoft is responsible for everything in the cloud','A framework dividing security and operational responsibilities between the cloud provider and the customer based on service type','The customer is always responsible for physical hardware','A billing model based on resource consumption'],answer:1,exp:'The Shared Responsibility Model divides security responsibilities between provider and customer. The split depends on the service type: IaaS, PaaS, or SaaS.'},
+ {q:'Which of the following is ALWAYS the customer\'s responsibility, regardless of cloud service type?',tag:'Cloud Concepts',opts:['Physical data center facilities','Physical network infrastructure','Data and information stored in the cloud','Physical host hardware maintenance'],answer:2,exp:'Data, information, accounts, and access management are ALWAYS the customer\'s responsibility across IaaS, PaaS, and SaaS.'},
+ {q:'What is the definition of Cloud Computing?',tag:'Cloud Concepts',opts:['Physical servers owned by a company in its own data center','Delivery of computing services over the internet on demand','Software installed locally on each workstation','A type of private network between company offices'],answer:1,exp:'Cloud Computing is the delivery of computing services (servers, storage, databases, networking, software) over the internet on demand.'},
+ {q:'A company wants to keep some workloads on-premises and move others to Azure. Which cloud model best fits?',tag:'Cloud Concepts',opts:['Public Cloud','Private Cloud','Hybrid Cloud','Multi-Cloud'],answer:2,exp:'Hybrid Cloud combines public and private cloud, allowing data and applications to be shared and moved between them — perfect for companies not fully ready to migrate.'},
+ {q:'What is CapEx in the context of IT infrastructure?',tag:'Cloud Concepts',opts:['Monthly ongoing cloud service charges','One-time upfront investment in physical hardware that depreciates over time','Per-execution billing for serverless functions','Annual software licensing fees'],answer:1,exp:'CapEx (Capital Expenditure) is a one-time upfront investment in physical assets like servers and data center buildings. It represents the traditional IT spending model.'},
+ {q:'Which pricing model lets customers pre-commit to Azure resources for 1 or 3 years in exchange for up to 72% savings?',tag:'Cloud Concepts',opts:['Pay-As-You-Go (PAYG)','Spot Pricing','Reserved Instances','Consumption-Based Model'],answer:2,exp:'Reserved Instances offer up to ~72% discounts in exchange for 1-year or 3-year commitments to a specific Azure resource type.'},
+ {q:'Which Azure service enables management of on-premises servers and Kubernetes clusters using the Azure control plane?',tag:'Cloud Concepts',opts:['Azure VMware Solution','Azure Migrate','Azure Arc','Azure Stack'],answer:2,exp:'Azure Arc extends the Azure control plane to manage servers, Kubernetes clusters, and databases located outside of Azure, including on-premises.'},
+ {q:'Spot Pricing in Azure allows you to:',tag:'Cloud Concepts',opts:['Lock in a 3-year discount on Azure VMs','Purchase unused Azure compute capacity at a large discount; the VM can be evicted when Azure needs capacity back','Pay for Azure services after use with no upfront commitment','Reserve a fixed amount of storage at a discounted price'],answer:1,exp:'Spot Pricing lets you purchase unused Azure compute capacity at a significant discount, but the VM can be evicted with short notice when Azure needs the capacity back.'},
+ {q:'What does Elasticity mean in cloud computing?',tag:'Cloud Benefits',opts:['The ability to migrate workloads between different cloud providers','Automatic or rapid scaling of resources in response to real-time demand changes','The physical flexibility of data center construction','Ability to move VMs between different Azure regions'],answer:1,exp:'Elasticity refers to the ability to automatically or rapidly scale resources up or down in response to real-time demand, preventing over-provisioning and underutilization.'},
+ {q:'What is a Service Level Agreement (SLA) in Azure?',tag:'Cloud Benefits',opts:['A security compliance framework for Azure customers','A formal commitment from Azure on uptime and connectivity guarantees for a service','A monthly billing statement for Azure resources','A template for deploying infrastructure as code'],answer:1,exp:'SLA is a formal commitment from Azure on uptime and connectivity guarantees for a service. For example, Azure VMs have a 99.9%–99.99% SLA depending on configuration.'},
+ {q:'Vertical Scaling means:',tag:'Cloud Benefits',opts:['Adding more VMs behind a load balancer','Distributing workloads across multiple Azure regions','Increasing or decreasing the power (CPU/RAM) of an existing resource','Splitting an application across multiple availability zones'],answer:2,exp:'Vertical Scaling (Scale Up/Down) means increasing or decreasing the power of an existing resource, such as adding more CPU cores or RAM to a virtual machine.'},
+ {q:'Which cloud benefit ensures systems can recover from failures and continue to function?',tag:'Cloud Benefits',opts:['Agility','Elasticity','Reliability','Cost Predictability'],answer:2,exp:'Reliability is the ability of a system to recover from failures and continue functioning, supported by Azure\'s distributed, global infrastructure and redundant data replication.'},
+ {q:'What is the primary difference between IaaS, PaaS, and SaaS customer responsibilities?',tag:'Cloud Service Types',opts:['They all have identical customer responsibilities','IaaS: customer manages OS and above; PaaS: customer manages app and data only; SaaS: customer manages data and access only','IaaS: no customer responsibility; SaaS: full customer responsibility','All require the customer to manage physical hardware'],answer:1,exp:'IaaS: customer manages OS, apps, data. PaaS: customer manages only apps and data. SaaS: customer manages only data and access settings. Responsibility decreases as services become more managed.'},
+ {q:'Which Azure service model is best for a developer wanting to host a web app without managing the underlying OS or server?',tag:'Cloud Service Types',opts:['IaaS — Azure Virtual Machine','PaaS — Azure App Service','SaaS — Microsoft 365','IaaS — Azure Disk Storage'],answer:1,exp:'Azure App Service is a PaaS offering that provides a managed platform for hosting web applications without needing to manage the underlying OS or server infrastructure.'},
+ {q:'Azure Functions is an example of:',tag:'Cloud Service Types',opts:['IaaS because it uses VMs under the hood','PaaS/Serverless — code executes in response to events without managing servers','SaaS — a fully managed Microsoft application','A managed Kubernetes orchestration service'],answer:1,exp:'Azure Functions is a serverless compute service (subset of PaaS). Code runs in response to triggers without managing any server infrastructure.'},
+ {q:'What is an Azure Availability Zone?',tag:'Azure Architecture',opts:['A geographic area containing multiple countries','A physically separate data center within a region with independent power, cooling, and networking','A group of regions paired for disaster recovery','A virtual network segment with special security rules'],answer:1,exp:'An Availability Zone is a physically separate data center within a single Azure region, with independent power, cooling, and networking to protect against single data-center failures.'},
+ {q:'What is an Azure Region Pair?',tag:'Azure Architecture',opts:['Two subscriptions linked for billing','Two VNets connected via peering','A predefined pairing of two Azure regions in the same geography for geo-redundancy','Two resource groups sharing a common policy set'],answer:2,exp:'A Region Pair is a predefined pairing of two Azure regions within the same geography. If one region fails, the paired region provides failover. They are at least 300 miles apart where possible.'},
+ {q:'What is the correct Azure management hierarchy from highest to lowest?',tag:'Azure Architecture',opts:['Resources → Resource Groups → Subscriptions → Management Groups','Management Groups → Subscriptions → Resource Groups → Resources','Subscriptions → Management Groups → Resources → Resource Groups','Resource Groups → Subscriptions → Management Groups → Resources'],answer:1,exp:'The correct hierarchy is: Management Groups → Subscriptions → Resource Groups → Resources. Each level inherits governance settings from the one above.'},
+ {q:'What does Azure Resource Manager (ARM) do?',tag:'Azure Architecture',opts:['Provides physical security for Azure data centers','Acts as the control plane for creating, updating, and deleting Azure resources','Manages network routing between Azure regions only','Handles billing and cost management exclusively'],answer:1,exp:'ARM (Azure Resource Manager) is the deployment and management service for Azure — the control plane through which all interactions with Azure resources pass, regardless of the tool used.'},
+ {q:'What is Bicep in Azure?',tag:'Azure Architecture',opts:['A physical server type for HPC workloads','A Microsoft DSL that simplifies ARM Template authoring and compiles to ARM JSON','A monitoring tool for Azure resource performance','A type of Azure subscription plan for enterprises'],answer:1,exp:'Bicep is a Microsoft-developed Domain-Specific Language for IaC on Azure. It simplifies writing ARM Templates and compiles to ARM JSON templates. More human-readable than raw JSON.'},
+ {q:'Which Azure compute service runs containers without managing any underlying VMs, billed per second?',tag:'Azure Compute',opts:['Azure Kubernetes Service (AKS)','Azure App Service','Azure Container Instances (ACI)','Azure Virtual Desktop (AVD)'],answer:2,exp:'ACI (Azure Container Instances) is a PaaS service for running containers without managing VMs or orchestration. It is the fastest and simplest way to run a container in Azure, billed per second.'},
+ {q:'What is a VM Scale Set (VMSS) used for?',tag:'Azure Compute',opts:['Running multiple different VM sizes in one region','Deploying and managing a group of identical, load-balanced VMs with automatic scaling','Providing managed Kubernetes orchestration for containerized apps','Hosting web applications without configuring servers'],answer:1,exp:'VMSS deploys and manages a group of identical, load-balanced VMs that automatically scale based on demand, enabling high availability and large-scale compute.'},
+ {q:'What is the difference between Availability Set and Availability Zone?',tag:'Azure Compute',opts:['They are identical — both protect against regional failures','Availability Set spreads VMs within one data center; Availability Zone spreads across separate data centers in a region','Availability Zone is only for storage; Availability Set is for VMs','Availability Set is a global concept; Availability Zone is regional'],answer:1,exp:'Availability Set spreads VMs across fault/update domains within a single data center. Availability Zone spreads resources across physically separate data centers in the same region — higher protection.'},
+ {q:'In AKS (Azure Kubernetes Service), which component does Microsoft manage?',tag:'Azure Compute',opts:['Worker nodes and the application code','The Kubernetes control plane','The container images stored in registry','User data and application configuration'],answer:1,exp:'In AKS, Azure manages the Kubernetes control plane. The customer manages worker nodes and their workloads. This reduces operational overhead compared to self-managed Kubernetes.'},
+ {q:'What differentiates ExpressRoute from a VPN Gateway connection?',tag:'Azure Networking',opts:['ExpressRoute uses the public internet; VPN Gateway uses a private connection','ExpressRoute is a private dedicated connection that does NOT use the public internet; VPN Gateway uses encrypted traffic over the public internet','They are identical — both provide encrypted connections','ExpressRoute only works for storage; VPN Gateway is for virtual machines'],answer:1,exp:'ExpressRoute is a private, dedicated connection via a connectivity partner — NOT the public internet. VPN Gateway sends encrypted traffic over the public internet. ExpressRoute offers higher reliability, lower latency, and up to 100 Gbps.'},
+ {q:'What is VNet Peering?',tag:'Azure Networking',opts:['A firewall rule for VNet traffic','A connection between two VNets allowing resources to communicate privately, with traffic staying on the Microsoft backbone','A VPN tunnel between on-premises and Azure','A load balancer rule for distributing traffic across VNets'],answer:1,exp:'VNet Peering connects two VNets so resources can communicate privately as if on the same network. Traffic stays on the Microsoft backbone and never traverses the public internet.'},
+ {q:'What is the function of an NSG (Network Security Group)?',tag:'Azure Networking',opts:['Manage DNS resolution within a VNet','Contain inbound/outbound security rules filtering traffic to subnet or NIC resources','Route traffic between VNets in different regions','Provide SSL/TLS termination for web applications'],answer:1,exp:'NSG contains inbound/outbound security rules that filter network traffic to resources in a subnet or individual network interface card — similar to a firewall.'},
+ {q:'Which Azure service provides Layer-7 load balancing with WAF capabilities?',tag:'Azure Networking',opts:['Azure Load Balancer','Azure DNS','Azure Application Gateway','VPN Gateway'],answer:2,exp:'Azure Application Gateway is a Layer-7 load balancer with SSL/TLS termination, URL-based routing, and an integrated Web Application Firewall (WAF).'},
+ {q:'Which storage redundancy option stores 3 synchronous copies in a SINGLE data center?',tag:'Azure Storage',opts:['ZRS','GRS','LRS','GZRS'],answer:2,exp:'LRS (Locally Redundant Storage) stores 3 synchronous copies within a single data center. It is the lowest cost option but does not protect against data center failure.'},
+ {q:'Which storage redundancy option provides the HIGHEST level of redundancy?',tag:'Azure Storage',opts:['LRS','GRS','RA-GRS','GZRS'],answer:3,exp:'GZRS (Geo-Zone-Redundant Storage) combines ZRS in the primary region (3 AZs) with async replication to a secondary region (LRS). It is the highest redundancy option.'},
+ {q:'Which Azure Blob Storage access tier has the LOWEST storage cost but hours-long retrieval times?',tag:'Azure Storage',opts:['Hot','Cool','Cold','Archive'],answer:3,exp:'Archive tier has the lowest storage cost but retrieval takes hours. It is suitable for data rarely accessed that can tolerate retrieval latency, stored for at least 180 days.'},
+ {q:'What is Azure Data Box used for?',tag:'Azure Storage',opts:['A cloud-based NoSQL database service','A physical device for large-scale offline data transfer (up to 80TB) when network transfer is impractical','A CLI tool for copying blobs to Azure Storage','A monitoring tool for Azure storage accounts'],answer:1,exp:'Azure Data Box is a physical device shipped by Microsoft to customers for large-scale offline data transfer (up to 80TB per box) when network bandwidth makes online transfer impractical.'},
+ {q:'What is Microsoft Entra ID (formerly Azure AD)?',tag:'Azure Identity',opts:['A physical access control system for Azure data centers','Microsoft\'s cloud-based IAM service for authenticating users and authorizing access to Azure, Microsoft 365, and SaaS apps','A VPN service for securing Azure connections','A governance tool for managing resource policies'],answer:1,exp:'Microsoft Entra ID is Microsoft\'s cloud-based Identity and Access Management (IAM) service. It handles authentication and authorization for Azure, Microsoft 365, and thousands of SaaS apps.'},
+ {q:'What is the difference between Authentication (AuthN) and Authorization (AuthZ)?',tag:'Azure Identity',opts:['They are the same process','AuthN verifies who you are; AuthZ determines what you are allowed to do','AuthZ verifies who you are; AuthN determines what you are allowed to do','Both processes verify identity and permissions simultaneously'],answer:1,exp:'Authentication (AuthN) verifies the identity of a user (who you are). Authorization (AuthZ) determines what an authenticated user is allowed to do (what you can do).'},
+ {q:'Which Azure Entra ID feature applies access policies based on conditions like user location and device state?',tag:'Azure Identity',opts:['Multi-Factor Authentication (MFA)','Role-Based Access Control (RBAC)','Conditional Access','Azure Policy'],answer:2,exp:'Conditional Access applies access policies based on conditions like user location, device state, app, and risk level. Example: require MFA when accessing from outside the corporate network.'},
+ {q:'What does the Zero Trust security model assume?',tag:'Azure Identity',opts:['All users inside the corporate network are trusted by default','No user or device is trusted by default — always verify explicitly, use least privilege, assume breach','Physical perimeter security is sufficient to protect all resources','Once authenticated, users have permanent session access'],answer:1,exp:'Zero Trust assumes breach: no user or device is trusted by default, even inside the corporate network. It requires explicit verification, least privilege access, and assumes a breach has occurred.'},
+ {q:'What is Azure Policy used for?',tag:'Governance',opts:['Providing user authentication for Azure resources','Creating, assigning, and managing policies that enforce rules and compliance on Azure resources','Managing billing and subscription costs only','Providing network routing policies for VNets'],answer:1,exp:'Azure Policy creates, assigns, and manages policies that enforce rules on Azure resources. It evaluates resources for compliance, generates reports, and can prevent non-compliant resource creation.'},
+ {q:'What is the difference between CanNotDelete and ReadOnly Resource Locks?',tag:'Governance',opts:['They are identical — both prevent all modifications','CanNotDelete: allows read and modify but not delete; ReadOnly: allows only read — modifications and deletions blocked','ReadOnly: allows delete but not modify; CanNotDelete: allows modify but not delete','Both only prevent deletion; modifications are always allowed'],answer:1,exp:'CanNotDelete Lock allows read and modify operations but blocks deletion. ReadOnly Lock allows only read operations — both modifications and deletions are blocked.'},
+ {q:'Do Resource Locks override RBAC permissions?',tag:'Governance',opts:['No, RBAC always takes precedence over locks','Yes, Resource Locks override RBAC — even an Owner cannot delete a locked resource without removing the lock first','Only ReadOnly locks override RBAC; CanNotDelete does not','Locks only apply to non-admin users; Owner role bypasses them'],answer:1,exp:'Yes, Resource Locks override RBAC permissions. Even a user with the Owner role cannot delete a resource protected by a CanNotDelete lock without first removing the lock.'},
+ {q:'What is Azure Monitor\'s primary purpose?',tag:'Azure Monitoring',opts:['Managing billing and subscription costs','Comprehensive monitoring platform for collecting, analyzing, and acting on telemetry from Azure resources and applications','Configuring NSGs and firewalls','Providing IaC deployment templates'],answer:1,exp:'Azure Monitor is the central platform for collecting, analyzing, and acting on telemetry from all Azure resources, applications, and infrastructure.'},
+ {q:'What is KQL (Kusto Query Language) used for?',tag:'Azure Monitoring',opts:['Defining ARM Template deployments','Analyzing log and telemetry data in Azure Monitor Log Analytics, Azure Data Explorer, and Microsoft Sentinel','Configuring network security rules in NSGs','Writing Bicep infrastructure-as-code files'],answer:1,exp:'KQL (Kusto Query Language) is the query language used to analyze log and telemetry data in Azure Monitor Log Analytics, Azure Data Explorer, and Microsoft Sentinel.'},
+ {q:'What is Application Insights in Azure?',tag:'Azure Monitoring',opts:['A security vulnerability scanner','A feature of Azure Monitor for monitoring live web applications — tracking request rates, failure rates, response times, and dependencies','A billing analysis tool for Azure resources','An application testing service for pre-deployment performance checks'],answer:1,exp:'Application Insights is an Azure Monitor feature providing APM (Application Performance Monitoring) for live web apps, including request rates, failure rates, response times, and dependency tracking.'},
+ {q:'What is Azure Advisor?',tag:'Azure Monitoring',opts:['A real-time network traffic monitor','A personalized cloud consultant providing recommendations in 5 categories: Cost, Security, Reliability, Operational Excellence, and Performance','A governance tool for applying Azure Policies','A billing forecasting service only'],answer:1,exp:'Azure Advisor is a personalized cloud consultant that analyzes Azure resource usage and provides actionable recommendations across 5 categories: Cost, Security, Reliability, Operational Excellence, and Performance.'},
+ {q:'What is the difference between Azure Service Health and Azure Status?',tag:'Azure Monitoring',opts:['They are identical — both show the same global status','Azure Status shows global status for all Azure services worldwide; Azure Service Health shows a personalized view for your specific subscriptions and regions','Azure Service Health monitors VMs; Azure Status monitors storage','Azure Status is for internal Microsoft use only'],answer:1,exp:'Azure Status (status.azure.com) shows global information on all Azure services worldwide. Azure Service Health shows a tailored, personalized view of issues affecting only your subscriptions and regions.'},
+ {q:'What is the Azure Pricing Calculator used for?',tag:'Cost Management',opts:['Monitoring current Azure spending in real time','Estimating monthly costs of Azure services BEFORE deployment','Comparing Azure to AWS pricing','Calculating depreciation of on-premises hardware'],answer:1,exp:'The Azure Pricing Calculator is a web-based tool for estimating monthly Azure service costs before deployment, helping teams plan and budget before committing resources.'},
+ {q:'What does the TCO Calculator help you do?',tag:'Cost Management',opts:['Monitor Azure spending in real time','Estimate cost savings of migrating on-premises workloads to Azure vs. continuing on-premises','Calculate the cost of Azure Reserved Instances','Track unused resources in a subscription'],answer:1,exp:'The TCO Calculator estimates cost savings of migrating on-premises workloads to Azure compared to staying on-premises, including hardware, power, cooling, and labor costs.'},
+ {q:'Do Resource Tags automatically inherit from parent scopes in Azure?',tag:'Cost Management',opts:['Yes, tags always inherit from Management Groups down to resources','No, tags do NOT automatically inherit; they must be applied explicitly or via Azure Policy','Yes, but only from Subscription to Resource Group level','Tags inherit only within the same Resource Group'],answer:1,exp:'Resource Tags do NOT automatically inherit from parent scopes. They must be applied explicitly to each resource, or enforced via Azure Policy to ensure consistent tagging.'},
+ {q:'What is Azure Cloud Shell?',tag:'Azure Management',opts:['A physical command terminal at Azure data centers','A browser-based shell in the Azure Portal supporting both Bash (CLI) and PowerShell, with files persisting across sessions','A mobile app for managing Azure resources','A dedicated Linux VM for running Azure management scripts'],answer:1,exp:'Azure Cloud Shell is a browser-based shell in the Azure Portal (also at shell.azure.com). It supports Bash and PowerShell, and files persist across sessions in an Azure Files share.'},
+ {q:'What makes Terraform different from ARM Templates and Bicep?',tag:'Azure Management',opts:['Terraform is Microsoft-developed and Azure-only','Terraform is a third-party open-source IaC tool by HashiCorp supporting multiple cloud providers, using HCL language','Terraform cannot be used with Azure','Terraform replaces the Azure Portal for resource management'],answer:1,exp:'Terraform is a third-party open-source IaC tool by HashiCorp. Unlike ARM Templates and Bicep (Azure-specific tools), Terraform supports multiple cloud providers and uses HCL (HashiCorp Configuration Language).'},
+ {q:'What is GRS (Geo-Redundant Storage)?',tag:'Azure Storage',opts:['3 copies in one data center only','3 synchronous copies across 3 availability zones','6 copies total: LRS in primary + async replication to secondary region (also LRS); secondary not readable by default','3 copies using ZRS in primary + readable secondary at all times'],answer:2,exp:'GRS stores data with LRS in primary region (3 copies) then asynchronously replicates to secondary region (also LRS — 3 more copies). 6 total copies. Secondary not readable unless failover occurs.'},
+ {q:'What is a Fault Domain in Azure?',tag:'Azure Compute',opts:['A group of VMs spanning multiple Azure regions','A group of hardware sharing a common power source and network switch; spreading VMs across fault domains prevents hardware failure from taking down all VMs','A type of Azure subscription limitation','A regulatory compliance boundary for data sovereignty'],answer:1,exp:'A Fault Domain is a group of hardware sharing a common power source and network switch. Spreading VMs across fault domains ensures a single hardware failure doesn\'t take down all VMs in an Availability Set.'},
+ {q:'What is P2S VPN (Point-to-Site)?',tag:'Azure Networking',opts:['A VPN connection between two Azure regions','A persistent VPN between an on-premises network and Azure VPN Gateway','A VPN connection from a single device (laptop/PC) to an Azure VNet, used for remote workers','A private dedicated connection via ExpressRoute'],answer:2,exp:'P2S VPN (Point-to-Site) is a VPN connection from a single individual device (like a laptop) to an Azure VNet, ideal for remote worker scenarios without a dedicated VPN appliance.'},
+ {q:'What is the purpose of Microsoft Defender for Cloud?',tag:'Azure Identity',opts:['Scanning only Azure VMs for malware','Unified CSPM and workload protection providing security recommendations, threat detection, and compliance scoring across Azure, hybrid, and multi-cloud','Managing Active Directory user accounts in Azure','Encrypting all Azure Storage accounts by default'],answer:1,exp:'Microsoft Defender for Cloud is a unified CSPM (Cloud Security Posture Management) and CWPP (Cloud Workload Protection Platform) providing security recommendations, threat detection, and compliance scoring.'},
+ {q:'What is SSO (Single Sign-On)?',tag:'Azure Identity',opts:['Sign in from multiple devices simultaneously','Log in once and access multiple applications without re-entering credentials','Automatically reset forgotten passwords','Share login credentials between multiple users in a team'],answer:1,exp:'SSO allows users to log in once and access multiple applications without re-entering credentials for each app. Azure Entra ID supports SSO for Microsoft and third-party SaaS apps.'},
+ {q:'What is MFA (Multi-Factor Authentication)?',tag:'Azure Identity',opts:['Authentication using only a username and password','Authentication requiring two or more verification factors: something you know, have, or are','Authentication using biometrics only','Automatic sign-on without any credentials'],answer:1,exp:'MFA requires two or more verification factors: something you know (password), something you have (phone/authenticator), or something you are (biometrics). It significantly increases account security.'},
+ {q:'What is FIDO2?',tag:'Azure Identity',opts:['A Microsoft-proprietary authentication standard for Azure only','A firewall protocol used in Azure VNets','An open standard for hardware security keys providing strong, phishing-resistant authentication; supported by Microsoft Entra ID','A compliance certification for Azure data centers'],answer:2,exp:'FIDO2 (Fast Identity Online 2) is an open standard for hardware security keys providing strong, phishing-resistant passwordless authentication. It is fully supported by Microsoft Entra ID.'},
+ {q:'What is Resource Health in Azure Service Health?',tag:'Azure Monitoring',opts:['Overall health of all resources in a subscription','Health status of a specific individual Azure resource (VM, database, web app) — healthy, degraded, or unavailable','Health reports for Azure physical data centers','A compliance health score for governance policies'],answer:1,exp:'Resource Health shows the health status of a specific individual Azure resource, indicating whether it is currently healthy, degraded, or unavailable — helping identify service impact on specific resources.'},
+ {q:'What is an Action Group in Azure Monitor?',tag:'Azure Monitoring',opts:['A group of users with the same RBAC role','A collection of notification and remediation actions triggered by a Monitor alert — email/SMS, Azure Function calls, Logic App triggers, ITSM integrations','A set of policies applied to a resource group','A group of metrics collected from the same VM'],answer:1,exp:'An Action Group is a collection of notification and remediation actions triggered when an Azure Monitor alert fires, including emails/SMS, Azure Function calls, Logic App triggers, and ITSM tool integrations.'},
+ {q:'What is a Policy Initiative (Policy Set) in Azure?',tag:'Governance',opts:['A single policy applied to one resource only','A collection of policy definitions grouped to achieve a broader compliance goal','A budget alert configuration in Cost Management','An RBAC role assignment at the Management Group level'],answer:1,exp:'A Policy Initiative (Policy Set) groups multiple policy definitions together to achieve a broader compliance goal. Example: "Enable Azure Monitor for VMs" bundles multiple related individual policies.'},
+ {q:'What is Azure File Sync?',tag:'Azure Storage',opts:['Synchronizing two Azure Storage accounts between regions','Centralizing file shares in Azure Files while caching frequently used files on on-premises Windows Server, enabling hybrid file serving','Transferring large datasets offline using a physical device','Copying blobs between storage accounts via CLI'],answer:1,exp:'Azure File Sync centralizes file shares in Azure Files while caching frequently used files on on-premises Windows Server — providing hybrid file serving with cloud-based backup and sync.'},
+ {q:'What is a Sovereign Region in Azure?',tag:'Azure Architecture',opts:['A region with the highest performance SLA','An isolated Azure region operated to meet strict compliance/legal requirements of specific countries or agencies','A region that only supports Premium storage','A disaster recovery-only region with no customer deployments'],answer:1,exp:'Sovereign Regions are isolated Azure regions for strict compliance/legal requirements, such as Azure Government (US federal agencies) and Azure China (operated by 21Vianet under Chinese regulations).'},
+ {q:'Which Azure governance tool helps assess compliance posture against GDPR, ISO 27001, and HIPAA?',tag:'Governance',opts:['Azure Policy','Resource Locks','Compliance Manager (Microsoft Purview)','Azure Advisor'],answer:2,exp:'Compliance Manager (in Microsoft Purview Compliance portal) assesses compliance posture against regulations like GDPR, ISO 27001, and HIPAA, and tracks remediation actions.'},
+ {q:'What is Azure Arc primarily used for?',tag:'Azure Management',opts:['Running Azure services exclusively on-premises','Extending Azure management capabilities to resources outside Azure — on-premises servers, Kubernetes clusters, and databases in other clouds','Connecting two Azure VNets via a private connection','Providing managed domain services without deploying domain controllers'],answer:1,exp:'Azure Arc extends Azure management to non-Azure resources, providing a single control plane for hybrid and multi-cloud environments including on-premises servers and non-Azure Kubernetes clusters.'},
+ {q:'Microsoft Purview in the context of data governance provides:',tag:'Governance',opts:['Virtual machine performance monitoring','Unified data governance platform for discovering, classifying, and managing data assets across Azure, on-premises, and multicloud environments','A set of RBAC roles for database administrators','Encrypted backups of Azure Storage accounts'],answer:1,exp:'Microsoft Purview is a unified data governance platform providing data cataloging, classification, lineage, and sensitive data management across Azure, on-premises, and multicloud environments.'},
+];
+
+// ── NAV ──────────────────────────────────────────────
+function showSection(name,btn){
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('section-study').style.display=name==='study'?'block':'none';
+  document.getElementById('section-quiz').style.display=name==='quiz'?'block':'none';
+}
+
+// ── STUDY ────────────────────────────────────────────
+let currentModuleIdx=0;
+
+function buildModuleGrid(){
+  const grid=document.getElementById('module-grid');
+  MODULES.forEach((mod,i)=>{
+    const totalTerms=mod.sections.reduce((s,sec)=>s+sec.terms.length,0);
+    const card=document.createElement('div');
+    card.className='module-card';card.style.animationDelay=(0.05+i*0.04)+'s';
+    card.innerHTML=`<div class="module-path-label" style="color:${mod.accent}">${mod.path} · ${mod.id}</div>
+      <h3>${mod.title}</h3><div class="module-desc">${mod.desc}</div>
+      <span class="term-count">${totalTerms} key terms</span>
+      <span class="module-arrow">→</span>`;
+    card.onclick=()=>openModule(i);
+    grid.appendChild(card);
+  });
+}
+
+function openModule(idx){
+  currentModuleIdx=idx;
+  document.getElementById('study-home').style.display='none';
+  document.getElementById('module-detail').style.display='block';
+  renderModuleDetail(idx);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showModuleList(){
+  document.getElementById('study-home').style.display='block';
+  document.getElementById('module-detail').style.display='none';
+}
+
+function navigateModule(dir){
+  const ni=currentModuleIdx+dir;
+  if(ni>=0&&ni<MODULES.length){currentModuleIdx=ni;renderModuleDetail(ni);window.scrollTo({top:0,behavior:'smooth'});}
+}
+
+function renderModuleDetail(idx){
+  const mod=MODULES[idx];
+  let html=`<div class="module-header">
+    <div class="eyebrow" style="color:${mod.accent}">● ${mod.path}</div>
+    <h2>${mod.title}</h2>
+    <div class="module-intro">${mod.desc}</div>
+  </div><div class="terms-list">`;
+  mod.sections.forEach(sec=>{
+    html+=`<div class="section-label" style="color:${mod.accent}">${sec.title}</div>`;
+    sec.terms.forEach(t=>{
+      html+=`<div class="term-card">
+        <div class="term-name" style="color:${mod.accent}">${t.n}</div>
+        <div class="term-def">${t.d}</div>
+      </div>`;
+    });
+  });
+  html+=`</div>`;
+  document.getElementById('module-detail-content').innerHTML=html;
+  document.getElementById('prev-module-btn').disabled=idx===0;
+  document.getElementById('next-module-btn').disabled=idx===MODULES.length-1;
+  document.getElementById('module-progress-label').textContent=`Module ${idx+1} of ${MODULES.length}`;
+}
+
+// ── QUIZ ─────────────────────────────────────────────
+let quizQuestions=[],quizIdx=0,quizScore=0,quizAnswered=false;
+
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function startQuiz(){
+  quizQuestions=shuffle(ALL_QUESTIONS).slice(0,40);
+  quizIdx=0;quizScore=0;
+  document.getElementById('quiz-start-screen').style.display='none';
+  document.getElementById('quiz-active-screen').style.display='block';
+  document.getElementById('quiz-results').classList.remove('show');
+  renderQ();
+}
+
+function retakeQuiz(){
+  document.getElementById('quiz-results').classList.remove('show');
+  document.getElementById('quiz-active-screen').style.display='none';
+  document.getElementById('quiz-start-screen').style.display='block';
+}
+
+function renderQ(){
+  if(quizIdx>=40){showResults();return;}
+  quizAnswered=false;
+  const q=quizQuestions[quizIdx];
+  document.getElementById('quiz-progress-fill').style.width=(quizIdx/40*100)+'%';
+  document.getElementById('quiz-meta-counter').textContent=`Question ${quizIdx+1} of 40`;
+  document.getElementById('quiz-score-live').textContent=`Score: ${quizScore}`;
+  const letters=['A','B','C','D'];
+  let html=`<div class="question-card">
+    <div class="q-number">Question ${quizIdx+1} / 40</div>
+    <div class="q-tag">${q.tag}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="options-list">`;
+  q.opts.forEach((o,i)=>{
+    html+=`<button class="option-btn" id="opt-${i}" onclick="selectAnswer(${i})">
+      <span class="option-letter">${letters[i]}</span><span>${o}</span></button>`;
+  });
+  html+=`</div><div class="explanation-box" id="expl">${q.exp}</div></div>
+  <div class="quiz-actions">
+    <button class="next-btn" id="next-btn" onclick="nextQ()">${quizIdx===39?'See Results →':'Next Question →'}</button>
+  </div>`;
+  document.getElementById('quiz-question-area').innerHTML=html;
+}
+
+function selectAnswer(idx){
+  if(quizAnswered)return;
+  quizAnswered=true;
+  const q=quizQuestions[quizIdx];
+  if(idx===q.answer)quizScore++;
+  document.querySelectorAll('.option-btn').forEach((btn,i)=>{
+    btn.classList.add('answered');
+    if(i===q.answer)btn.classList.add('correct');
+    else if(i===idx)btn.classList.add('wrong');
+  });
+  document.getElementById('expl').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQ(){quizIdx++;renderQ();}
+
+function showResults(){
+  document.getElementById('quiz-question-area').innerHTML='';
+  document.getElementById('quiz-progress-fill').style.width='100%';
+  const pct=Math.round((quizScore/40)*100);
+  document.getElementById('result-score').textContent=quizScore;
+  document.getElementById('result-pct').textContent='/ 40';
+  document.getElementById('rb-correct').textContent=quizScore;
+  document.getElementById('rb-wrong').textContent=40-quizScore;
+  document.getElementById('rb-pct').textContent=pct+'%';
+  const g=document.getElementById('result-grade');
+  if(pct>=70){g.textContent='✓ PASS — '+pct+'% — Exam Ready!';g.className='result-grade pass';document.getElementById('result-score').style.color='var(--bull)';}
+  else{g.textContent='✗ NEEDS WORK — '+pct+'% — Keep Studying!';g.className='result-grade fail';document.getElementById('result-score').style.color='var(--bear)';}
+  document.getElementById('quiz-results').classList.add('show');
+}
+
+buildModuleGrid();
+</script>
+</body>
+</html>
